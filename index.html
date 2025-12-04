@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Level 5 Final Exam Jeopardy</title>
+    
+    <!-- React y ReactDOM (El motor del juego) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel (Para entender el código moderno) -->
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    
+    <!-- Tailwind CSS (Para el diseño bonito) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome (Para los íconos) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const JeopardyGame = () => {
+            // Datos del juego
+            const initialGameData = [
+                {
+                    category: "Tense Battle",
+                    questions: [
+                        { points: 100, q: "Fill in the blank: 'I missed the bus. I think I ____ (walk) to class.'", a: "Will walk (Spontaneous decision)", isAnswered: false },
+                        { points: 200, q: "Choose the correct form: 'The movie (starts / will start) at 1:45.'", a: "Starts (Scheduled event)", isAnswered: false },
+                        { points: 300, q: "Adjective check: 'What ____ (excited / exciting) news!'", a: "Exciting", isAnswered: false },
+                        { points: 400, q: "Fill in the blank: 'Karina and I ____ (play) tennis in an hour.'", a: "Are playing (Fixed arrangement)", isAnswered: false },
+                        { points: 500, q: "Fill in the blank: 'Our company ____ (hire) 20 more employees next month.'", a: "Is going to hire (Plan)", isAnswered: false },
+                    ]
+                },
+                {
+                    category: "Grammar Guru",
+                    questions: [
+                        { points: 100, q: "Correct the error: 'I have too many space in the closet.'", a: "Too much (Space is uncountable)", isAnswered: false },
+                        { points: 200, q: "Fill in the blank: 'The new apartment is not ___ big as the old one.'", a: "As (As big as)", isAnswered: false },
+                        { points: 300, q: "Correct the error: 'We didn't buy the car because there were a little problems.'", a: "A few / Several (Problems are countable)", isAnswered: false },
+                        { points: 400, q: "Choose the correct word: '____ (Both / Both of) the kitchen and dining room get light.'", a: "Both", isAnswered: false },
+                        { points: 500, q: "Adjective check: 'Blue is a ____ (more relaxing / more relaxed) color than red.'", a: "More relaxing", isAnswered: false },
+                    ]
+                },
+                {
+                    category: "Phrasal Power",
+                    questions: [
+                        { points: 100, q: "I can't find my hat. Did you throw it _____?", a: "Away", isAnswered: false },
+                        { points: 200, q: "I finally figured _____ the answer to the math problem.", a: "Out", isAnswered: false },
+                        { points: 300, q: "We need to hurry _____ or we will be late!", a: "Up", isAnswered: false },
+                        { points: 400, q: "I want to buy a house and settle _____.", a: "Down", isAnswered: false },
+                        { points: 500, q: "Don't put _____ doing your homework. Do it now!", a: "Off", isAnswered: false },
+                    ]
+                },
+                {
+                    category: "Vocab Challenge",
+                    questions: [
+                        { points: 100, q: "He plays the cello. He is a great _____.", a: "Musician", isAnswered: false },
+                        { points: 200, q: "How do you get _____ to the office after hours?", a: "Access", isAnswered: false },
+                        { points: 300, q: "This information doesn't make _____ to me.", a: "Sense", isAnswered: false },
+                        { points: 400, q: "Most writers work with _____ who correct their mistakes.", a: "Editors", isAnswered: false },
+                        { points: 500, q: "The Mona Lisa is a famous _____ of a woman.", a: "Portrait", isAnswered: false },
+                    ]
+                }
+            ];
+
+            const [gameData, setGameData] = useState(initialGameData);
+            const [currentCard, setCurrentCard] = useState(null);
+            const [showAnswer, setShowAnswer] = useState(false);
+            const [scores, setScores] = useState({ team1: 0, team2: 0, team3: 0, team4: 0 });
+
+            const handleCardClick = (catIndex, qIndex) => {
+                if (!gameData[catIndex].questions[qIndex].isAnswered) {
+                    setCurrentCard({ 
+                        catIndex, 
+                        qIndex, 
+                        ...gameData[catIndex].questions[qIndex],
+                        categoryName: gameData[catIndex].category 
+                    });
+                    setShowAnswer(false);
+                }
+            };
+
+            const handleReveal = () => {
+                setShowAnswer(true);
+            };
+
+            const handleClose = () => {
+                if (currentCard) {
+                    const newGameData = [...gameData];
+                    newGameData[currentCard.catIndex].questions[currentCard.qIndex].isAnswered = true;
+                    setGameData(newGameData);
+                    setCurrentCard(null);
+                }
+            };
+
+            const adjustScore = (team, amount) => {
+                setScores(prev => ({
+                    ...prev,
+                    [team]: prev[team] + amount
+                }));
+            };
+
+            const renderTeamScore = (teamKey, label) => (
+                <div className="flex flex-col items-center px-2 md:px-4">
+                    <span className="text-blue-300 font-bold text-xs md:text-sm mb-1">{label}</span>
+                    <div className="flex items-center gap-1 md:gap-2">
+                        <button 
+                            onClick={() => adjustScore(teamKey, -100)}
+                            className="w-8 h-8 flex items-center justify-center bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white rounded transition-colors"
+                        >-</button>
+                        <span className="text-xl md:text-2xl font-mono w-16 text-center font-bold">{scores[teamKey]}</span>
+                        <button 
+                            onClick={() => adjustScore(teamKey, 100)}
+                            className="w-8 h-8 flex items-center justify-center bg-green-500/20 hover:bg-green-500 text-green-400 hover:text-white rounded transition-colors"
+                        >+</button>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen bg-slate-900 text-white font-sans selection:bg-yellow-500 selection:text-slate-900 pb-10">
+                    
+                    {/* Header */}
+                    <header className="bg-blue-900 border-b-4 border-yellow-500 p-4 sticky top-0 z-10 shadow-lg">
+                        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-4">
+                            <div className="flex items-center gap-3 mb-2 lg:mb-0">
+                                <i className="fas fa-trophy text-yellow-400 text-3xl"></i>
+                                <h1 className="text-2xl md:text-3xl font-bold tracking-wider text-yellow-400 uppercase drop-shadow-md">
+                                    Final Exam Review
+                                </h1>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-0 bg-blue-950 p-2 rounded-xl border border-blue-800">
+                                {renderTeamScore('team1', 'TEAM 1')}
+                                <div className="hidden md:block w-px bg-blue-800 mx-2"></div>
+                                {renderTeamScore('team2', 'TEAM 2')}
+                                <div className="hidden md:block w-px bg-blue-800 mx-2"></div>
+                                {renderTeamScore('team3', 'TEAM 3')}
+                                <div className="hidden md:block w-px bg-blue-800 mx-2"></div>
+                                {renderTeamScore('team4', 'TEAM 4')}
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Game Grid */}
+                    <main className="max-w-7xl mx-auto p-4 md:p-8">
+                        <div className="grid grid-cols-4 gap-2 md:gap-4">
+                            {/* Categories */}
+                            {gameData.map((cat, idx) => (
+                                <div key={idx} className="bg-blue-800 text-yellow-400 p-2 md:p-4 flex items-center justify-center text-center font-bold text-sm md:text-xl uppercase tracking-wider rounded border-2 border-blue-600 shadow-md min-h-[80px] md:min-h-[100px]">
+                                    {cat.category}
+                                </div>
+                            ))}
+
+                            {/* Questions */}
+                            {[0, 1, 2, 3, 4].map((rowIdx) => (
+                                <React.Fragment key={rowIdx}>
+                                    {gameData.map((cat, colIdx) => {
+                                        const q = cat.questions[rowIdx];
+                                        return (
+                                            <button
+                                                key={`${colIdx}-${rowIdx}`}
+                                                disabled={q.isAnswered}
+                                                onClick={() => handleCardClick(colIdx, rowIdx)}
+                                                className={`
+                                                    aspect-video flex items-center justify-center text-2xl md:text-5xl font-bold shadow-lg transition-all duration-300 rounded
+                                                    ${q.isAnswered 
+                                                        ? 'bg-slate-800 text-slate-600 cursor-not-allowed border border-slate-700' 
+                                                        : 'bg-blue-600 text-yellow-300 hover:bg-yellow-400 hover:text-blue-900 hover:scale-105 border-2 border-blue-400 cursor-pointer'}
+                                                `}
+                                            >
+                                                {q.isAnswered ? '' : `$${q.points}`}
+                                            </button>
+                                        );
+                                    })}
+                                </React.Fragment>
+                            ))}
+                        </div>
+                    </main>
+
+                    {/* Modal */}
+                    {currentCard && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm fade-in">
+                            <div className="bg-blue-900 w-full max-w-4xl rounded-2xl shadow-2xl border-4 border-yellow-500 overflow-hidden flex flex-col max-h-[90vh]">
+                                
+                                <div className="bg-blue-950 p-4 md:p-6 flex justify-between items-center border-b border-blue-800">
+                                    <div>
+                                        <span className="text-yellow-500 font-bold uppercase tracking-widest text-sm md:text-base block mb-1">
+                                            {currentCard.categoryName}
+                                        </span>
+                                        <span className="text-white text-2xl font-bold">
+                                            ${currentCard.points}
+                                        </span>
+                                    </div>
+                                    <button 
+                                        onClick={handleClose}
+                                        className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-blue-800 transition-colors text-blue-300 hover:text-white"
+                                    >
+                                        <i className="fas fa-times text-2xl"></i>
+                                    </button>
+                                </div>
+
+                                <div className="flex-1 p-8 md:p-16 flex flex-col items-center justify-center text-center min-h-[400px]">
+                                    <div className="flex-1 flex flex-col items-center justify-center w-full">
+                                        {!showAnswer ? (
+                                            <h2 className="text-3xl md:text-5xl font-bold leading-tight text-white fade-in">
+                                                {currentCard.q}
+                                            </h2>
+                                        ) : (
+                                            <div className="fade-in w-full">
+                                                <p className="text-blue-300 text-xl font-bold uppercase tracking-widest mb-4">Correct Answer</p>
+                                                <h2 className="text-3xl md:text-5xl font-bold text-yellow-400 leading-tight">
+                                                    {currentCard.a}
+                                                </h2>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-12 w-full flex justify-center gap-4">
+                                        {!showAnswer ? (
+                                            <button 
+                                                onClick={handleReveal}
+                                                className="bg-yellow-500 hover:bg-yellow-400 text-blue-950 px-8 py-4 rounded-xl text-xl font-bold transition-all hover:scale-105 shadow-lg active:scale-95 flex items-center gap-2"
+                                            >
+                                                Show Answer
+                                            </button>
+                                        ) : (
+                                            <button 
+                                                onClick={handleClose}
+                                                className="bg-slate-700 hover:bg-slate-600 text-white px-8 py-4 rounded-xl text-xl font-bold transition-all hover:scale-105 shadow-lg flex items-center gap-2"
+                                            >
+                                                Close Card
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                
+                                {showAnswer && (
+                                    <div className="bg-blue-950 p-4 border-t border-blue-800">
+                                        <p className="text-blue-400 text-sm font-bold text-center uppercase mb-3">Award Points To:</p>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 justify-center">
+                                            {['team1', 'team2', 'team3', 'team4'].map((team, idx) => (
+                                                <button 
+                                                    key={team}
+                                                    onClick={() => adjustScore(team, currentCard.points)} 
+                                                    className="flex items-center justify-center gap-2 px-3 py-2 bg-blue-900 hover:bg-green-900/50 text-blue-200 hover:text-green-400 rounded transition-colors border border-blue-800 hover:border-green-500 text-sm md:text-base font-bold"
+                                                >
+                                                    <i className="fas fa-user-plus"></i> T{idx + 1}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<JeopardyGame />);
+    </script>
+</body>
+</html>
